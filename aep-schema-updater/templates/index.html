@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AEP Schema Updater</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔧 AEP Schema Updater</h1>
+            <p class="subtitle">Update schema fields across Adobe Experience Platform sandboxes</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Schema Update Form -->
+            <div class="card">
+                <h2>Update Schema Field</h2>
+                <form id="schemaUpdateForm">
+                    <div class="form-group">
+                        <label for="schemaId">Schema ID *</label>
+                        <input type="text" id="schemaId" name="schemaId" required 
+                               placeholder="e.g., https://ns.adobe.com/{TENANT_ID}/schemas/{SCHEMA_ID}">
+                        <small>The full schema ID or just the schema identifier</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="fieldPath">Field Path *</label>
+                        <input type="text" id="fieldPath" name="fieldPath" required 
+                               placeholder="e.g., properties/_{TENANT_ID}/fieldName">
+                        <small>The path to the field in the schema (use / or . as separator)</small>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="dataType">Data Type *</label>
+                            <select id="dataType" name="dataType" required>
+                                <option value="">Select type...</option>
+                                <option value="string">String</option>
+                                <option value="integer">Integer</option>
+                                <option value="number">Number</option>
+                                <option value="boolean">Boolean</option>
+                                <option value="array">Array</option>
+                                <option value="object">Object</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="title">Field Title</label>
+                            <input type="text" id="title" name="title" 
+                                   placeholder="Human-readable field name">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Description *</label>
+                        <textarea id="description" name="description" required rows="3"
+                                  placeholder="Describe the purpose and usage of this field"></textarea>
+                    </div>
+
+                    <!-- Advanced Options -->
+                    <div class="advanced-section">
+                        <button type="button" class="toggle-advanced" onclick="toggleAdvanced()">
+                            ▶ Advanced Options
+                        </button>
+                        <div id="advancedOptions" class="advanced-options" style="display: none;">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="format">Format</label>
+                                    <input type="text" id="format" name="format" 
+                                           placeholder="e.g., date-time, email, uri">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="defaultValue">Default Value</label>
+                                    <input type="text" id="defaultValue" name="defaultValue" 
+                                           placeholder="Default value for the field">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="minValue">Minimum Value</label>
+                                    <input type="number" id="minValue" name="minValue" 
+                                           placeholder="For numbers">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="maxValue">Maximum Value</label>
+                                    <input type="number" id="maxValue" name="maxValue" 
+                                           placeholder="For numbers">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="minLength">Min Length</label>
+                                    <input type="number" id="minLength" name="minLength" 
+                                           placeholder="For strings">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="maxLength">Max Length</label>
+                                    <input type="number" id="maxLength" name="maxLength" 
+                                           placeholder="For strings">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="pattern">Pattern (Regex)</label>
+                                <input type="text" id="pattern" name="pattern" 
+                                       placeholder="Regular expression pattern">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="enumValues">Enum Values (comma-separated)</label>
+                                <input type="text" id="enumValues" name="enumValues" 
+                                       placeholder="value1, value2, value3">
+                            </div>
+
+                            <div class="form-group" id="arrayItemsGroup" style="display: none;">
+                                <label for="arrayItemType">Array Item Type</label>
+                                <select id="arrayItemType" name="arrayItemType">
+                                    <option value="string">String</option>
+                                    <option value="integer">Integer</option>
+                                    <option value="number">Number</option>
+                                    <option value="boolean">Boolean</option>
+                                    <option value="object">Object</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sandbox Selection -->
+                    <div class="form-group">
+                        <label>Target Sandboxes *</label>
+                        <div class="sandbox-selection">
+                            <div class="sandbox-options">
+                                {% if sandboxes %}
+                                    {% for sandbox in sandboxes %}
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" name="sandboxes" value="{{ sandbox }}" checked>
+                                        {{ sandbox }}
+                                    </label>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="warning">No sandboxes configured. Check your .env file.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Update Schema</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetForm()">Reset</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="card" style="display: none;">
+                <h2>Update Results</h2>
+                <div id="results"></div>
+            </div>
+        </div>
+
+        <footer>
+            <p>AEP Schema Updater | Built with AEPP Python Library</p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
